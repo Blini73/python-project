@@ -1,6 +1,7 @@
 ﻿from __future__ import annotations
 
 from typing import Any, Optional
+from urllib.parse import quote
 
 import streamlit as st
 
@@ -25,6 +26,10 @@ def render_home(api_client: Any) -> None:
         st.info("Log in to manage favorites, access analytics, and unlock the full dashboard.")
 
 
+def _encode_city(city: str) -> str:
+    return quote(city.strip(), safe="")
+
+
 def render_search(api_client: Any) -> None:
     st.header("Search Weather")
     query = st.text_input("City", placeholder="Start typing a city name")
@@ -34,7 +39,8 @@ def render_search(api_client: Any) -> None:
         city = st.selectbox("Suggestions", options=suggestions, index=0)
 
     if st.button("Search", type="primary") and city:
-        current = api_client.get(f"/weather/current/{city}")
+        city_param = _encode_city(city)
+        current = api_client.get(f"/weather/current/{city_param}")
         if current["ok"]:
             data = current["data"]
             st.subheader(f"Current Weather - {data['city']}")
@@ -45,7 +51,7 @@ def render_search(api_client: Any) -> None:
             if data.get("alert"):
                 st.warning(data["alert"])
 
-            forecast = api_client.get(f"/weather/forecast/{city}")
+            forecast = api_client.get(f"/weather/forecast/{city_param}")
             if forecast["ok"]:
                 st.subheader("7-Day Forecast")
                 st.dataframe(forecast["data"]["days"], use_container_width=True)
@@ -82,7 +88,8 @@ def render_favorites(api_client: Any) -> None:
     for city in cities:
         with st.container(border=True):
             st.subheader(city)
-            current = api_client.get(f"/weather/current/{city}")
+            city_param = _encode_city(city)
+            current = api_client.get(f"/weather/current/{city_param}")
             if current["ok"]:
                 data = current["data"]
                 cols = st.columns(3)
@@ -109,7 +116,7 @@ def render_analytics(api_client: Any) -> None:
 
     if st.button("Run Analytics") and city:
         trend = api_client.get("/analytics/temperature-trend", params={"city": city, "days": days})
-        history = api_client.get(f"/weather/history/{city}", params={"days": days})
+        history = api_client.get(f"/weather/history/{_encode_city(city)}", params={"days": days})
         humidity = api_client.get("/analytics/humidity-stats", params={"city": city, "days": days})
 
         if trend["ok"]:
@@ -130,7 +137,10 @@ def render_admin(api_client: Any) -> None:
 
     city = st.text_input("Force refresh city", key="admin_city")
     if st.button("Force Refresh") and city:
-        result = api_client.get(f"/weather/current/{city}", params={"force_refresh": True})
+        result = api_client.get(
+            f"/weather/current/{_encode_city(city)}",
+            params={"force_refresh": True},
+        )
         if result["ok"]:
             st.success(f"Refreshed {city}")
         else:

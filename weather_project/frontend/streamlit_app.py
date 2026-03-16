@@ -2,6 +2,7 @@
 
 import os
 from typing import Any, Optional
+from urllib.parse import quote
 
 import requests
 import streamlit as st
@@ -14,19 +15,20 @@ from frontend.dashboard import (
     render_search,
 )
 
-API_BASE_URL = os.getenv("WEATHERSCOPE_API_BASE", "http://localhost:8000")
+API_BASE_URL = os.getenv("WEATHERSCOPE_API_BASE", "http://localhost:8003")
 
 
 class ApiClient:
     def __init__(self, base_url: str) -> None:
-        self.base_url = base_url.rstrip("/")
+        self.base_url = base_url.strip().rstrip("/")
         self.token: Optional[str] = None
 
     def set_token(self, token: Optional[str]) -> None:
         self.token = token
 
     def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
-        url = f"{self.base_url}{path}"
+        clean_path = quote(path.strip(), safe="/?=&%")
+        url = f"{self.base_url}{clean_path}"
         headers = kwargs.pop("headers", {})
         if self.token:
             headers["Authorization"] = f"Bearer {self.token}"

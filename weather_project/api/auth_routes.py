@@ -1,6 +1,6 @@
 ﻿from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from api.deps import get_auth_manager
 from models.user_models import TokenResponse, UserCreate, UserLogin, UserOut
@@ -33,14 +33,14 @@ def login_user(payload: UserLogin, auth: AuthManager = Depends(get_auth_manager)
     return TokenResponse(access_token=result["token"], expires_at=result["expires_at"])
 
 
-@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 def logout_user(
     request: Request,
     auth: AuthManager = Depends(get_auth_manager),
-) -> None:
+) -> Response:
     credentials = request.headers.get("Authorization", "")
     if not credentials.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing bearer token")
     token = credentials.replace("Bearer ", "", 1)
     auth.logout(token)
-    return None
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
